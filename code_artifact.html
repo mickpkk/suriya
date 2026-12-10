@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หน้าโหลดเข้าเว็บไซต์ - Custom Loading Screen</title>
+    <!-- โหลด Tailwind CSS สำหรับตกแต่งหน้าเว็บให้สวยงามและรองรับทุกหน้าจอ -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ภาษาไทย "Prompt" จาก Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ตั้งค่าฟอนต์หลัก */
+        body {
+            font-family: 'Prompt', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* เอฟเฟกต์แอนิเมชันลอยตัวเบาๆ สำหรับรูปภาพ */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* เอฟเฟกต์แสงวิ่งผ่านแถบ Progress Bar */
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        .progress-shimmer::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: shimmer 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col">
+
+    <!-- =====================================================================
+         [ส่วนที่ 1] หน้าจอโหลดเข้าเว็บ (LOADING SCREEN UI)
+         ===================================================================== -->
+    <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 transition-all duration-700 ease-in-out">
+        
+        <!-- ปุ่มควบคุมเสียงเพลงมุมขวาบน (เปิด/ปิด เสียง) -->
+        <button id="audio-toggle-btn" onclick="toggleAudio()" class="absolute top-6 right-6 flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-300 shadow-lg cursor-pointer">
+            <span id="audio-icon" class="text-lg">🔊</span>
+            <span id="audio-text">ปิดเสียงเพลง</span>
+        </button>
+
+        <!-- กล่องเนื้อหาตรงกลาง -->
+        <div class="w-full max-w-md flex flex-col items-center text-center">
+            
+            <!-- ช่องใส่รูปภาพ / วิดีโอโลโก้ (.mp4, .jpg, .png, .gif) -->
+            <div class="relative mb-8 group">
+                <div class="absolute -inset-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full blur opacity-60 group-hover:opacity-100 transition duration-500"></div>
+                <div class="relative w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border-4 border-slate-800 bg-slate-800 shadow-2xl animate-float flex items-center justify-center">
+                    <!-- กรณีใช้รูปภาพปกติ -->
+                    <img id="loader-image" 
+                         src="" 
+                         onerror="this.src='https://placehold.co/400x400/1e293b/ffffff?text=LOGO'"
+                         alt="Loading Logo" 
+                         class="w-full h-full object-cover hidden">
+                    <!-- กรณีใช้ไฟล์วิดีโอ .mp4 เป็นโลโก้ (ปิดเสียงตัววิดีโอโลโก้ไว้เพื่อไม่ให้เสียงตีกับเพลงหลัก) -->
+                    <video id="loader-video" 
+                           autoplay loop muted playsinline preload="auto"
+                           class="w-full h-full object-cover hidden">
+                    </video>
+                </div>
+            </div>
+
+            <!-- ข้อความหัวข้อและสถานะการโหลด -->
+            <h1 id="loader-title" class="text-2xl sm:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-indigo-400 mb-2">
+                ยินดีต้อนรับสู่เว็บไซต์
+            </h1>
+            <p id="loader-status" class="text-slate-400 text-sm sm:text-base mb-6 h-6">
+                กำลังเตรียมความพร้อมของระบบ...
+            </p>
+
+            <!-- แถบ Progress Bar -->
+            <div class="w-full bg-slate-800/80 rounded-full h-4 p-1 border border-slate-700/50 shadow-inner mb-3 overflow-hidden">
+                <div id="progress-bar" class="relative h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-200 ease-out progress-shimmer" style="width: 0%;"></div>
+            </div>
+
+            <!-- ตัวเลขเปอร์เซ็นต์ -->
+            <div class="w-full flex justify-between items-center text-xs sm:text-sm font-medium text-slate-300 px-1">
+                <span>สถานะการดาวน์โหลด</span>
+                <span id="progress-percent" class="text-indigo-400 font-bold text-base">0%</span>
+            </div>
+
+            <!-- ปุ่มกดเข้าสู่เว็บไซต์ (ซ่อนไว้ก่อน และจะปรากฏขึ้นเมื่อโหลดครบ 100% เท่านั้น) -->
+            <button id="enter-site-btn" onclick="enterWebsite()" style="display: none;" class="mt-8 px-8 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold rounded-full shadow-lg shadow-indigo-500/30 transform hover:scale-105 transition-all duration-300 cursor-pointer">
+                เข้าสู่เว็บไซต์ 🚀
+            </button>
+
+        </div>
+    </div>
+
+    <!-- ตัวเล่นเสียงเพลงประกอบ (ห้ามใช้ display:none เพราะเบราว์เซอร์จะบล็อกเสียง ให้ใช้ opacity-0 แทน) -->
+    <video id="bg-music" loop playsinline preload="auto" class="fixed w-1 h-1 opacity-0 pointer-events-none -z-10"></video>
+
+    <!-- =====================================================================
+         [ส่วนที่ 2] ตั้งค่าและควบคุมการทำงาน (JAVASCRIPT CONFIGURATION)
+         *** คุณสามารถแก้ไขค่าต่างๆ ด้านล่างนี้ได้อย่างง่ายดาย ***
+         ===================================================================== -->
+    <script>
+        /**
+         * 1. การตั้งค่าหลัก (แก้ไขตรงนี้ได้เลย)
+         */
+        const CONFIG = {
+            // ข้อความหัวข้อหลักบนหน้าโหลด
+            title: "ยินดีต้อนรับสู่เว็บไซต์",
+            
+            // ลิงก์โลโก้: รองรับทั้งไฟล์วิดีโอ .mp4 (เช่น "music.mp4") และรูปภาพปกติ (เช่น "logo.png")
+            logoUrl: "music.mp4",
+            
+            // ลิงก์ไฟล์เสียงเพลง: รองรับทั้งไฟล์วิดีโอ .mp4 (เช่น "music.mp4") และ .mp3
+            audioUrl: "music.mp4",
+            
+            // ลิงก์หน้าเว็บปลายทางที่จะให้เด้งไปเมื่อกดปุ่ม "เข้าสู่เว็บไซต์" (เช่น "home.html" หรือ "https://yourwebsite.com")
+            redirectUrl: "suriyaplan.html",
+
+            // ระยะเวลาในการโหลดทั้งหมด (หน่วยเป็น "วินาที" เช่น 3 = 3 วินาที, 5 = 5 วินาที, 10 = 10 วินาที)
+            loadingSeconds: 19,
+            
+            // true = ซ่อนหน้าโหลดอัตโนมัติเมื่อครบ 100% | false = แสดงปุ่มให้ผู้ใช้กดเข้าเอง
+            autoEnter: false,
+
+            // ข้อความสถานะที่จะเปลี่ยนไปตามเปอร์เซ็นต์การโหลด
+            statusMessages: [
+                { percent: 0, text: "กำลังเชื่อมต่อกับเซิร์ฟเวอร์..." },
+                { percent: 30, text: "กำลังโหลดรูปภาพและกราฟิก..." },
+                { percent: 65, text: "กำลังเตรียมระบบเสียงและแอนิเมชัน..." },
+                { percent: 90, text: "เกือบเสร็จสมบูรณ์แล้ว..." },
+                { percent: 100, text: "โหลดเสร็จสมบูรณ์!" }
+            ]
+        };
+
+        // อ้างอิง Element ต่างๆ ในหน้าเว็บ
+        const loadingScreen = document.getElementById('loading-screen');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+        const loaderTitle = document.getElementById('loader-title');
+        const loaderStatus = document.getElementById('loader-status');
+        const loaderImage = document.getElementById('loader-image');
+        const loaderVideo = document.getElementById('loader-video');
+        const enterSiteBtn = document.getElementById('enter-site-btn');
+        
+        // ระบบเสียง
+        const bgMusic = document.getElementById('bg-music');
+        const audioIcon = document.getElementById('audio-icon');
+        const audioText = document.getElementById('audio-text');
+
+        let isAudioLockedOn = true; // ล็อคสถานะเปิดเสียงไว้ตั้งแต่เริ่มต้น
+        let loadInterval = null;
+
+        // นำค่าจาก CONFIG มาแสดงผล (ตรวจสอบอัตโนมัติว่าเป็นไฟล์ .mp4 หรือรูปภาพ)
+        function applyConfigToUI() {
+            loaderTitle.textContent = CONFIG.title;
+            
+            // ตรวจสอบว่าเป็นไฟล์วิดีโอ (.mp4 / .webm) หรือรูปภาพ
+            const isVideoLogo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(CONFIG.logoUrl);
+            if (isVideoLogo) {
+                loaderVideo.src = CONFIG.logoUrl;
+                loaderVideo.load();
+                loaderVideo.classList.remove('hidden');
+                loaderImage.classList.add('hidden');
+                
+                // หากโหลดวิดีโอโลโก้ไม่สำเร็จ ให้สลับไปแสดงรูปสำรองแทน
+                loaderVideo.onerror = () => {
+                    loaderVideo.classList.add('hidden');
+                    loaderImage.src = 'https://placehold.co/400x400/1e293b/ffffff?text=VIDEO+NOT+FOUND';
+                    loaderImage.classList.remove('hidden');
+                };
+
+                loaderVideo.play().catch(() => {});
+            } else {
+                loaderImage.src = CONFIG.logoUrl;
+                loaderImage.classList.remove('hidden');
+                loaderVideo.classList.add('hidden');
+            }
+
+            // ตั้งค่าไฟล์เสียง (.mp4 หรือ .mp3)
+            bgMusic.src = CONFIG.audioUrl;
+            bgMusic.load();
+            bgMusic.volume = 0.7; // ตั้งระดับเสียงเริ่มต้น 70%
+        }
+
+        // ล็อคสถานะให้เปิดเสียงเพลงไว้ตั้งแต่ครั้งแรก และเล่นทันทีที่ทำได้
+        function lockAndPlayMusic() {
+            isAudioLockedOn = true;
+            bgMusic.muted = false;
+            audioIcon.textContent = "🔊";
+            audioText.textContent = "ปิดเสียงเพลง";
+
+            const tryPlay = () => {
+                if (!isAudioLockedOn) return; // หากผู้ใช้กดปิดเสียงไปแล้ว จะไม่บังคับเล่นอีก
+                
+                bgMusic.play().then(() => {
+                    // เล่นเสียงสำเร็จ ลบตัวดักจับการคลิกออก
+                    removeInteractionListeners();
+                }).catch(() => {
+                    // หากเบราว์เซอร์ยังไม่อนุญาตให้เล่นเสียงอัตโนมัติ ให้คงสถานะเปิดไว้ และเริ่มเล่นทันทีที่มีการแตะ/คลิก/เลื่อนจอ
+                });
+            };
+
+            const interactionEvents = ['click', 'touchstart', 'pointerdown', 'keydown'];
+            const removeInteractionListeners = () => {
+                interactionEvents.forEach(evt => document.removeEventListener(evt, tryPlay));
+            };
+
+            // ดักจับการโต้ตอบครั้งแรกเพื่อปลดล็อคเสียงของเบราว์เซอร์ทันที
+            interactionEvents.forEach(evt => document.addEventListener(evt, tryPlay, { passive: true }));
+
+            // สั่งเล่นทันทีเมื่อโหลดหน้าเสร็จ
+            tryPlay();
+        }
+
+        /**
+         * 3. ฟังก์ชันจำลองการโหลดและอัปเดต Progress Bar (แม่นยำตามจำนวนวินาทีที่ตั้งไว้)
+         */
+        function startLoading() {
+            // บังคับซ่อนปุ่มเข้าเว็บไว้เสมอตอนเริ่มโหลด
+            enterSiteBtn.style.display = 'none';
+            enterSiteBtn.classList.add('hidden');
+            loadingScreen.classList.remove('opacity-0', 'pointer-events-none');
+
+            const totalDurationMs = CONFIG.loadingSeconds * 1000; // แปลงวินาทีเป็นมิลลิวินาที
+            const startTime = performance.now();
+
+            clearInterval(loadInterval);
+            loadInterval = setInterval(() => {
+                const elapsedTime = performance.now() - startTime;
+                let currentProgress = (elapsedTime / totalDurationMs) * 100;
+                
+                if (currentProgress >= 100) {
+                    currentProgress = 100;
+                    clearInterval(loadInterval);
+                    updateProgressUI(100);
+                    
+                    // หน่วงเวลาเล็กน้อยให้แถบวิ่งชนขอบ 100% เต็มหลอดก่อน ค่อยแสดงปุ่มเข้าเว็บ
+                    setTimeout(() => {
+                        onLoadingComplete();
+                    }, 250);
+                    return;
+                }
+
+                updateProgressUI(Math.floor(currentProgress));
+            }, 30);
+        }
+
+        // อัปเดตแถบเปอร์เซ็นต์และข้อความสถานะ
+        function updateProgressUI(percent) {
+            progressBar.style.width = `${percent}%`;
+            progressPercent.textContent = `${percent}%`;
+
+            for (let i = CONFIG.statusMessages.length - 1; i >= 0; i--) {
+                if (percent >= CONFIG.statusMessages[i].percent) {
+                    loaderStatus.textContent = CONFIG.statusMessages[i].text;
+                    break;
+                }
+            }
+        }
+
+        // เมื่อโหลดครบ 100% แล้วเท่านั้น ถึงจะเรียกทำงานส่วนนี้
+        function onLoadingComplete() {
+            if (CONFIG.autoEnter) {
+                setTimeout(() => {
+                    enterWebsite();
+                }, 400);
+            } else {
+                // แสดงปุ่ม "เข้าสู่เว็บไซต์" เมื่อโหลดครบ 100% เรียบร้อยแล้ว
+                enterSiteBtn.classList.remove('hidden');
+                enterSiteBtn.style.display = 'inline-block';
+            }
+        }
+
+        // ฟังก์ชันเข้าสู่เว็บไซต์ (เปลี่ยนหน้าไปยังลิงก์ที่ตั้งค่าไว้ใน CONFIG.redirectUrl)
+        function enterWebsite() {
+            loadingScreen.classList.add('opacity-0', 'pointer-events-none');
+            
+            setTimeout(() => {
+                if (CONFIG.redirectUrl && CONFIG.redirectUrl !== "#") {
+                    window.location.href = CONFIG.redirectUrl;
+                }
+            }, 400); // หน่วงเวลา 0.4 วินาทีให้แอนิเมชันจางหายทำงานเสร็จก่อนเปลี่ยนหน้า
+        }
+
+        /**
+         * 4. ฟังก์ชันควบคุมการเปิด/ปิดเสียงเพลง (ผู้ใช้กดเพื่อปลดล็อคปิดเสียงเอง)
+         */
+        function toggleAudio(event) {
+            if (event) event.stopPropagation(); // ป้องกันไม่ให้ไปชนกับตัวดักจับคลิกหน้าจอ
+
+            if (isAudioLockedOn) {
+                // ผู้ใช้กดปิดเสียงเอง
+                isAudioLockedOn = false;
+                bgMusic.pause();
+                audioIcon.textContent = "🔇";
+                audioText.textContent = "เปิดเสียงเพลง";
+            } else {
+                // ผู้ใช้กดเปิดเสียงอีกครั้ง
+                isAudioLockedOn = true;
+                bgMusic.muted = false;
+                bgMusic.play().then(() => {
+                    audioIcon.textContent = "🔊";
+                    audioText.textContent = "ปิดเสียงเพลง";
+                }).catch((error) => {
+                    console.warn("ไม่สามารถเล่นเสียงได้:", error);
+                });
+            }
+        }
+
+        // เริ่มต้นทำงานทันทีที่เปิดหน้าเว็บ
+        window.addEventListener('DOMContentLoaded', () => {
+            applyConfigToUI();
+            lockAndPlayMusic();
+            startLoading();
+        });
+    </script>
+</body>
+</html>
