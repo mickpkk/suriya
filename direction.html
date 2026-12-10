@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เลือกเส้นทางเข้าสู่เว็บไซต์ - Minimal Cafe Portal</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ภาษาไทย "Prompt" และฟอนต์ภาษาอังกฤษ "Cormorant Garamond" สำหรับความละมุนสไตล์คาเฟ่ -->
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        // ตั้งค่าธีมสีโทนอบอุ่น (Warm Cafe Palette) ใน Tailwind
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        serif: ['Cormorant Garamond', 'serif'],
+                    },
+                    colors: {
+                        cafe: {
+                            cream: '#FAF7F2',     // สีพื้นหลังครีมนม
+                            latte: '#EFE9E0',     // สีลาเต้อ่อน
+                            sand: '#E2D7C8',      // สีขอบการ์ดอบอุ่น
+                            caramel: '#B88B63',   // สีคาราเมล
+                            espresso: '#3E2F26',  // สีน้ำตาลเข้มเอสเปรสโซ (ตัวอักษรหลัก)
+                            mocha: '#7A685B',     // สีมอคค่า (ตัวอักษรรอง)
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* ลวดลายจุดเล็กๆ จางๆ บนพื้นหลังให้ดูเหมือนกระดาษคราฟท์/เมนูกาแฟ */
+        body {
+            background-color: #FAF7F2;
+            background-image: radial-gradient(#E2D7C8 0.8px, transparent 0.8px);
+            background-size: 24px 24px;
+        }
+
+        /* แอนิเมชันตอนเลื่อนเมาส์ชี้การ์ด */
+        .cafe-card {
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .cafe-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px -15px rgba(62, 47, 38, 0.12);
+        }
+    </style>
+</head>
+<body class="text-cafe-espresso min-h-screen flex flex-col justify-between items-center p-6 sm:p-10 selection:bg-cafe-caramel selection:text-white">
+
+    <!-- ส่วนหัวด้านบน (Header) -->
+    <header class="w-full max-w-4xl text-center pt-4 sm:pt-8 pb-6">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cafe-latte border border-cafe-sand text-cafe-mocha text-xs sm:text-sm tracking-wide mb-4">
+            <span>☕</span>
+            <span id="brand-badge">WELCOME TO OUR SPACE</span>
+        </div>
+        
+        <h1 id="main-title" class="text-3xl sm:text-4xl md:text-5xl font-semibold text-cafe-espresso tracking-tight mb-3">
+            เลือกจุดหมายที่คุณต้องการไป
+        </h1>
+        <p id="main-subtitle" class="text-cafe-mocha text-sm sm:text-base font-light max-w-lg mx-auto">
+            กรุณาเลือกบริการหรือเว็บไซต์ด้านล่าง เพื่อเข้าสู่ประสบการณ์ที่คุณต้องการ
+        </p>
+    </header>
+
+    <!-- ส่วนกลาง: การ์ดตัวเลือก 2 ใบ (2 Destination Cards) -->
+    <main class="w-full max-w-4xl my-auto py-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+            
+            <!-- ==================== CARD ใบที่ 1 ==================== -->
+            <a id="card-1-link" href="suriyaplan.html" onclick="handleRedirect(event, 1)" class="cafe-card group block bg-white/80 backdrop-blur-sm border border-cafe-sand rounded-3xl overflow-hidden shadow-sm cursor-pointer">
+                <!-- รูปภาพหน้าปก Card 1 -->
+                <div class="relative h-52 sm:h-60 overflow-hidden bg-cafe-latte">
+                    <img id="card-1-img" 
+                         src="" 
+                         onerror="this.src='https://placehold.co/800x600/EFE9E0/3E2F26?text=CAFE+MENU'"
+                         alt="Destination 1" 
+                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                    <!-- ป้ายแท็กมุมซ้ายบน -->
+                    <span id="card-1-tag" class="absolute top-4 left-4 bg-white/90 backdrop-blur-md text-cafe-espresso text-xs font-medium px-3.5 py-1.5 rounded-full shadow-sm">
+                        01 • Main Store
+                    </span>
+                </div>
+
+                <!-- เนื้อหาใน Card 1 -->
+                <div class="p-6 sm:p-8 flex flex-col justify-between">
+                    <div>
+                        <h2 id="card-1-title" class="text-xl sm:text-2xl font-semibold text-cafe-espresso mb-2 group-hover:text-cafe-caramel transition-colors">
+                            หน้าหลักร้านค้า & เมนู
+                        </h2>
+                        <p id="card-1-desc" class="text-cafe-mocha text-sm font-light leading-relaxed mb-6">
+                            เลือกชมเมนูเครื่องดื่ม เบเกอรี่โฮมเมด และสั่งซื้อสินค้าออนไลน์ได้ตลอด 24 ชั่วโมง
+                        </p>
+                    </div>
+
+                    <!-- ปุ่มจำลองด้านล่างการ์ด -->
+                    <div class="flex items-center justify-between pt-4 border-t border-cafe-latte">
+                        <span id="card-1-btn-text" class="text-sm font-medium text-cafe-espresso group-hover:text-cafe-caramel transition-colors">
+                            เข้าสู่เว็บไซต์นี้
+                        </span>
+                        <span class="w-9 h-9 rounded-full bg-cafe-latte group-hover:bg-cafe-espresso group-hover:text-white flex items-center justify-center transition-all duration-300">
+                            <svg class="w-4 h-4 transform group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- ==================== CARD ใบที่ 2 ==================== -->
+            <a id="card-2-link" href="https://partyjammusic.netlify.app/" onclick="handleRedirect(event, 2)" class="cafe-card group block bg-white/80 backdrop-blur-sm border border-cafe-sand rounded-3xl overflow-hidden shadow-sm cursor-pointer">
+                <!-- รูปภาพหน้าปก Card 2 -->
+                <div class="relative h-52 sm:h-60 overflow-hidden bg-cafe-latte">
+                    <img id="card-2-img" 
+                         src="" 
+                         onerror="this.src='https://placehold.co/800x600/E2D7C8/3E2F26?text=COMMUNITY'"
+                         alt="Destination 2" 
+                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                    <!-- ป้ายแท็กมุมซ้ายบน -->
+                    <span id="card-2-tag" class="absolute top-4 left-4 bg-white/90 backdrop-blur-md text-cafe-espresso text-xs font-medium px-3.5 py-1.5 rounded-full shadow-sm">
+                        02 • Booking & Space
+                    </span>
+                </div>
+
+                <!-- เนื้อหาใน Card 2 -->
+                <div class="p-6 sm:p-8 flex flex-col justify-between">
+                    <div>
+                        <h2 id="card-2-title" class="text-xl sm:text-2xl font-semibold text-cafe-espresso mb-2 group-hover:text-cafe-caramel transition-colors">
+                            จองโต๊ะ & พื้นที่ทำงาน
+                        </h2>
+                        <p id="card-2-desc" class="text-cafe-mocha text-sm font-light leading-relaxed mb-6">
+                            สำรองที่นั่งล่วงหน้า เช็คบรรยากาศร้าน หรือติดต่อสอบถามข้อมูลเพิ่มเติมกับทีมงาน
+                        </p>
+                    </div>
+
+                    <!-- ปุ่มจำลองด้านล่างการ์ด -->
+                    <div class="flex items-center justify-between pt-4 border-t border-cafe-latte">
+                        <span id="card-2-btn-text" class="text-sm font-medium text-cafe-espresso group-hover:text-cafe-caramel transition-colors">
+                            เข้าสู่เว็บไซต์นี้
+                        </span>
+                        <span class="w-9 h-9 rounded-full bg-cafe-latte group-hover:bg-cafe-espresso group-hover:text-white flex items-center justify-center transition-all duration-300">
+                            <svg class="w-4 h-4 transform group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+            </a>
+
+        </div>
+    </main>
+
+    <!-- ส่วนท้ายด้านล่าง (Footer) -->
+    <footer class="w-full max-w-4xl text-center pt-8 pb-2">
+        <p id="footer-text" class="text-cafe-mocha/70 text-xs font-light">
+            © 2026 Power By SRDEV
+        </p>
+    </footer>
+
+    <!-- =====================================================================
+         ตั้งค่าลิงก์ปลายทาง ข้อความ และรูปภาพของการ์ดทั้ง 2 ใบ (แก้ไขง่ายๆ ตรงนี้)
+         ===================================================================== -->
+    <script>
+        const PORTAL_CONFIG = {
+            // ข้อความส่วนหัวด้านบน
+            badge: "PLAN PARTY!!!",
+            title: "เลือกจุดหมายที่คุณต้องการไป",
+            subtitle: "กรุณาเลือกเว็บไซต์ด้านล่าง เพื่อเข้าสู่บริการที่คุณต้องการ",
+            footer: "© 2026 POWER BY SRDEV",
+
+            // ตั้งค่าการ์ดใบที่ 1
+            card1: {
+                tag: "01 • Main Website",
+                title: "เข้าสู่เว็บไซต์ SURIYAPLAN888",
+                description: "เว็บจัดการ แพลนปาร์ตี้",
+                buttonText: "ไปยังเว็บไซต์ที่ 1",
+                imageUrl: "img1.jpg",
+                // *** ใส่ลิงก์เว็บไซต์ปลายทางใบที่ 1 ตรงนี้ ***
+                url: "suriyaplan.html",
+                openInNewTab: false // true = เปิดแท็บใหม่ | false = เปิดในหน้าเดิม
+            },
+
+            // ตั้งค่าการ์ดใบที่ 2
+            card2: {
+                tag: "02 • Second Space",
+                title: "เข้าสู่เว็บไซต์จัดการคิวเพลง",
+                description: "ระบบจัดการคิวเพลง",
+                buttonText: "ไปยังเว็บไซต์ที่ 2",
+                imageUrl: "party.png",
+                // *** ใส่ลิงก์เว็บไซต์ปลายทางใบที่ 2 ตรงนี้ ***
+                url: "https://partyjammusic.netlify.app/",
+                openInNewTab: false // true = เปิดแท็บใหม่ | false = เปิดในหน้าเดิม
+            }
+        };
+
+        // นำค่าที่ตั้งไว้มาใส่ในการ์ดทั้ง 2 ใบอัตโนมัติ
+        function initPortal() {
+            document.getElementById('brand-badge').textContent = PORTAL_CONFIG.badge;
+            document.getElementById('main-title').textContent = PORTAL_CONFIG.title;
+            document.getElementById('main-subtitle').textContent = PORTAL_CONFIG.subtitle;
+            document.getElementById('footer-text').textContent = PORTAL_CONFIG.footer;
+
+            // ตั้งค่าการ์ด 1
+            document.getElementById('card-1-tag').textContent = PORTAL_CONFIG.card1.tag;
+            document.getElementById('card-1-title').textContent = PORTAL_CONFIG.card1.title;
+            document.getElementById('card-1-desc').textContent = PORTAL_CONFIG.card1.description;
+            document.getElementById('card-1-btn-text').textContent = PORTAL_CONFIG.card1.buttonText;
+            document.getElementById('card-1-img').src = PORTAL_CONFIG.card1.imageUrl;
+            document.getElementById('card-1-link').href = PORTAL_CONFIG.card1.url;
+
+            // ตั้งค่าการ์ด 2
+            document.getElementById('card-2-tag').textContent = PORTAL_CONFIG.card2.tag;
+            document.getElementById('card-2-title').textContent = PORTAL_CONFIG.card2.title;
+            document.getElementById('card-2-desc').textContent = PORTAL_CONFIG.card2.description;
+            document.getElementById('card-2-btn-text').textContent = PORTAL_CONFIG.card2.buttonText;
+            document.getElementById('card-2-img').src = PORTAL_CONFIG.card2.imageUrl;
+            document.getElementById('card-2-link').href = PORTAL_CONFIG.card2.url;
+        }
+
+        // จัดการการคลิกเปลี่ยนหน้าเว็บ
+        function handleRedirect(event, cardNumber) {
+            event.preventDefault();
+            const targetCard = cardNumber === 1 ? PORTAL_CONFIG.card1 : PORTAL_CONFIG.card2;
+            
+            if (!targetCard.url || targetCard.url === "#") return;
+
+            if (targetCard.openInNewTab) {
+                window.open(targetCard.url, '_blank');
+            } else {
+                window.location.href = targetCard.url;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initPortal);
+    </script>
+</body>
+</html>
